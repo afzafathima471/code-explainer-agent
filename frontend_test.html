@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Code Explainer — Test UI</title>
+<style>
+  :root { color-scheme: dark; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: #0f1115;
+    color: #e6e6e6;
+    max-width: 900px;
+    margin: 40px auto;
+    padding: 0 20px;
+  }
+  h1 { font-size: 1.5rem; }
+  textarea {
+    width: 100%;
+    height: 260px;
+    background: #1a1d24;
+    color: #e6e6e6;
+    border: 1px solid #333;
+    border-radius: 8px;
+    padding: 12px;
+    font-family: "Fira Code", Consolas, monospace;
+    font-size: 13px;
+    box-sizing: border-box;
+  }
+  .controls { display: flex; gap: 12px; margin: 12px 0; align-items: center; }
+  select, button {
+    background: #1a1d24;
+    color: #e6e6e6;
+    border: 1px solid #333;
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 14px;
+  }
+  button {
+    background: #4f7cff;
+    border: none;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  #output {
+    margin-top: 20px;
+    background: #1a1d24;
+    border: 1px solid #333;
+    border-radius: 8px;
+    padding: 16px;
+    white-space: pre-wrap;
+    line-height: 1.5;
+    min-height: 100px;
+  }
+  .meta { color: #888; font-size: 12px; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+  <h1>🔍 AI Code Explainer — Test UI</h1>
+  <p style="color:#999">Paste code below, hit Explain. Backend must be running on localhost:8000.</p>
+
+  <textarea id="code" placeholder="Paste your code here...">def fibonacci(n, memo={}):
+    if n in memo:
+        return memo[n]
+    if n <= 1:
+        return n
+    memo[n] = fibonacci(n - 1, memo) + fibonacci(n - 2, memo)
+    return memo[n]</textarea>
+
+  <div class="controls">
+    <select id="language">
+      <option value="auto">Auto-detect language</option>
+      <option value="python">Python</option>
+      <option value="javascript">JavaScript</option>
+      <option value="typescript">TypeScript</option>
+      <option value="java">Java</option>
+      <option value="cpp">C++</option>
+    </select>
+
+    <select id="detail">
+      <option value="brief">Brief</option>
+      <option value="standard" selected>Standard</option>
+      <option value="deep">Deep dive</option>
+    </select>
+
+    <button id="explainBtn">Explain Code</button>
+  </div>
+
+  <div id="output">Explanation will appear here…</div>
+
+  <script>
+    const btn = document.getElementById('explainBtn');
+    const output = document.getElementById('output');
+
+    btn.addEventListener('click', async () => {
+      const code = document.getElementById('code').value.trim();
+      const language = document.getElementById('language').value;
+      const detail_level = document.getElementById('detail').value;
+
+      if (!code) {
+        output.textContent = 'Please paste some code first.';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Explaining...';
+      output.textContent = 'Thinking...';
+
+      try {
+        const res = await fetch('http://localhost:8000/explain', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code, language, detail_level }),
+        });
+
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.detail || 'Request failed');
+        }
+
+        const data = await res.json();
+        output.textContent = data.explanation;
+      } catch (e) {
+        output.textContent = 'Error: ' + e.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Explain Code';
+      }
+    });
+  </script>
+</body>
+</html>
